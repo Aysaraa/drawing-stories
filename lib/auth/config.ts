@@ -12,6 +12,7 @@ import { logger } from '@/lib/logger'
 import { eq } from 'drizzle-orm'
 
 export const authConfig: NextAuthConfig = {
+  trustHost: true,
   adapter: DrizzleAdapter(db, {
     usersTable: users,
     accountsTable: accounts,

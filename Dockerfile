@@ -1,6 +1,6 @@
 # ─── Stage 1: deps ────────────────────────────────────────────────────────────
-# Install all dependencies and compile native modules for node:20-alpine (musl).
-FROM node:20-alpine AS deps
+# Install all dependencies and compile native modules for node:22-alpine (musl).
+FROM node:22-alpine AS deps
 RUN apk add --no-cache libc6-compat python3 make g++
 RUN corepack enable
 WORKDIR /app
@@ -17,7 +17,7 @@ RUN mkdir -p /native_mods \
  && cp -rL node_modules/sharp          /native_mods/sharp
 
 # ─── Stage 2: builder ─────────────────────────────────────────────────────────
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
@@ -48,7 +48,7 @@ ENV DATABASE_URL=file:/tmp/build.db \
 RUN node_modules/.bin/next build
 
 # ─── Stage 3: runner ──────────────────────────────────────────────────────────
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
