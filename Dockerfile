@@ -75,8 +75,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/public           ./public
 COPY --from=deps --chown=nextjs:nodejs /native_mods/better-sqlite3 ./node_modules/better-sqlite3
 COPY --from=deps --chown=nextjs:nodejs /native_mods/sharp          ./node_modules/sharp
 
-# drizzle-orm is needed by migrate-prod.mjs at runtime (not bundled by Next.js standalone)
+# drizzle-orm + bindings are needed by migrate-prod.mjs at runtime (not bundled by Next.js standalone)
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/drizzle-orm ./node_modules/drizzle-orm
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/bindings    ./node_modules/bindings
 
 # Migration files + runner script — executed by the entrypoint before first start
 COPY --from=builder --chown=nextjs:nodejs /app/lib/db/migrations    ./lib/db/migrations
