@@ -6,9 +6,10 @@ RUN corepack enable
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml ./
-# HUSKY=0 prevents the prepare script from running husky (no .git in Docker).
-# pnpm install compiles native bindings (better-sqlite3, sharp) for this Node+musl.
-RUN HUSKY=0 pnpm install --frozen-lockfile
+# --ignore-scripts skips all lifecycle scripts (husky, build approvals, etc).
+# We then rebuild only the native modules that actually need it.
+RUN pnpm install --frozen-lockfile --ignore-scripts \
+ && npm rebuild better-sqlite3 argon2 sharp
 
 # pnpm stores real files in node_modules/.pnpm and uses directory symlinks
 # elsewhere. Docker COPY does not always dereference directory symlinks across
