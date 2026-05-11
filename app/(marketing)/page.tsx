@@ -3,22 +3,29 @@ import Link from 'next/link'
 import { auth } from '@/auth'
 import { Accordion } from '@/components/ui/accordion'
 import { DEMO_DRAWINGS } from '@/lib/demo/sample-content'
+import { env } from '@/lib/env'
 import { HomepageClient } from './homepage-client'
 
-export const metadata: Metadata = {
-  title: 'Drawing Stories — Every drawing tells a story. We help you hear it.',
-  description: "Upload your child's drawing. Get gentle observations for parents and a magical story read aloud for the child. Privacy-first, free to start.",
-  openGraph: { title: 'Drawing Stories', description: "Turn your child's drawings into magical stories and gentle insights.", url: 'https://drawing-stories.app', siteName: 'Drawing Stories', type: 'website' },
-  twitter: { card: 'summary_large_image', title: 'Drawing Stories', description: "Turn your child's drawings into magical stories." },
-  alternates: { canonical: 'https://drawing-stories.app' },
+/** Public site origin for canonical, Open Graph, and JSON-LD (matches Coolify `APP_URL`). */
+function siteOrigin() {
+  return env.APP_URL.replace(/\/$/, '')
 }
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    { '@type': 'Organization', name: 'Drawing Stories', url: 'https://drawing-stories.app' },
-    { '@type': 'WebApplication', name: 'Drawing Stories', url: 'https://drawing-stories.app', applicationCategory: 'EducationApplication', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
-  ],
+export async function generateMetadata(): Promise<Metadata> {
+  const canonical = siteOrigin()
+  return {
+    title: 'Drawing Stories — Every drawing tells a story. We help you hear it.',
+    description: "Upload your child's drawing. Get gentle observations for parents and a magical story read aloud for the child. Privacy-first, free to start.",
+    openGraph: {
+      title: 'Drawing Stories',
+      description: "Turn your child's drawings into magical stories and gentle insights.",
+      url: canonical,
+      siteName: 'Drawing Stories',
+      type: 'website',
+    },
+    twitter: { card: 'summary_large_image', title: 'Drawing Stories', description: "Turn your child's drawings into magical stories." },
+    alternates: { canonical },
+  }
 }
 
 const FAQ_ITEMS = [
@@ -35,6 +42,20 @@ const FAQ_ITEMS = [
 export default async function HomePage() {
   const session = await auth()
   const ctaHref = session?.user ? '/parent' : '/register'
+  const base = siteOrigin()
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'Organization', name: 'Drawing Stories', url: base },
+      {
+        '@type': 'WebApplication',
+        name: 'Drawing Stories',
+        url: base,
+        applicationCategory: 'EducationApplication',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      },
+    ],
+  }
 
   return (
     <>

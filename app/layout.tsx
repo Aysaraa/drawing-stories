@@ -3,6 +3,7 @@ import { DM_Serif_Display, Plus_Jakarta_Sans, Nunito } from 'next/font/google'
 import './globals.css'
 import { SessionProvider } from '@/components/shared/session-provider'
 import { Toaster } from '@/components/ui/sonner'
+import { env } from '@/lib/env'
 
 // ─── Fonts ────────────────────────────────────────────────────────────────────
 
@@ -33,6 +34,7 @@ const nunito = Nunito({
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.APP_URL),
   title: 'Drawing Stories',
   description:
     'Turn your child\'s drawings into AI-powered development reports, magical stories, and stunning illustrations. Safe, private, and built for families.',
