@@ -9,7 +9,8 @@ COPY package.json pnpm-lock.yaml ./
 # --ignore-scripts skips all lifecycle scripts (husky, build approvals, etc).
 # We then rebuild only the native modules that actually need it.
 RUN pnpm install --frozen-lockfile --ignore-scripts \
- && npm rebuild better-sqlite3 argon2 sharp
+ && npm rebuild better-sqlite3 sharp \
+ && cd /app/node_modules/argon2 && node-gyp rebuild && cd /app
 
 # pnpm stores real files in node_modules/.pnpm and uses directory symlinks
 # elsewhere. Docker COPY does not always dereference directory symlinks across
