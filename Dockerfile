@@ -1,12 +1,9 @@
 # ─── Stage 1: deps ────────────────────────────────────────────────────────────
 # Install all dependencies and compile native modules for node:22-alpine (musl).
-#
-# We force pnpm to use a HOISTED (flat, npm-style) node_modules instead of its
-# default symlink-tree. This is the single most reliable way to make native
-# modules + their transitive deps (better-sqlite3 → bindings → file-uri-to-path,
-# sharp → @img/sharp-* + detect-libc + semver) survive `COPY --from=` between
-# Docker stages. With hoisted layout, every package — direct or transitive —
-# lives at `node_modules/<name>/` and contains real files (no symlinks).
+# We keep pnpm's default isolated layout (symlinks into .pnpm virtual store)
+# because Docker COPY preserves symlinks within a tree, so copying the entire
+# node_modules dir to the runner stage works correctly — and this is far more
+# reliable than trying to cherry-pick individual packages across stages.
 FROM node:22-alpine AS deps
 RUN apk add --no-cache libc6-compat python3 make g++
 RUN corepack enable
@@ -16,8 +13,7 @@ COPY package.json pnpm-lock.yaml ./
 
 # `--ignore-scripts` skips lifecycle scripts (husky, pnpm build-approval, etc.).
 # We then explicitly rebuild only the native modules that actually need it.
-RUN echo "node-linker=hoisted" > .npmrc \
- && npm install -g node-gyp \
+RUN npm install -g node-gyp \
  && pnpm install --frozen-lockfile --ignore-scripts \
  && npm rebuild better-sqlite3 sharp \
  && cd node_modules/argon2 && node-gyp rebuild && cd /app
@@ -28,7 +24,6 @@ RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/.npmrc       ./.npmrc
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -74,21 +69,17 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static     ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public           ./public
 
 # ── Native module overlay ─────────────────────────────────────────────────────
-# Next.js standalone traces `serverExternalPackages` only for their .node binaries
-# (via outputFileTracingIncludes), not the full JS source. So we overlay the
-# complete packages from the deps stage. With hoisted layout these are real
-# directories at top-level — no symlink resolution headaches.
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/better-sqlite3   ./node_modules/better-sqlite3
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/sharp            ./node_modules/sharp
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/argon2           ./node_modules/argon2
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/bindings         ./node_modules/bindings
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/file-uri-to-path ./node_modules/file-uri-to-path
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/detect-libc      ./node_modules/detect-libc
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/semver           ./node_modules/semver
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@img             ./node_modules/@img
+# Next.js standalone traces `serverExternalPackages` (better-sqlite3, sharp,
+# file-type) only for their .node binaries via outputFileTracingIncludes, NOT
+# their full JS source. So we overlay the entire node_modules from the deps
+# stage on top of the standalone's partial copy. Docker COPY preserves the
+# pnpm symlink tree (all symlinks point within node_modules, so they stay
+# valid). This is bigger than a hand-curated overlay but guaranteed correct —
+# every transitive dep (bindings, file-uri-to-path, detect-libc, @img/*, …)
+# is along for the ride.
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules
 
 # Migration files + runner script — executed by the entrypoint before first start.
-# migrate-prod.mjs uses only `better-sqlite3` at runtime (already overlaid above).
 COPY --from=builder --chown=nextjs:nodejs /app/lib/db/migrations       ./lib/db/migrations
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/migrate-prod.mjs ./scripts/migrate-prod.mjs
 
