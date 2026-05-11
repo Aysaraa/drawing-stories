@@ -69,14 +69,15 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static     ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public           ./public
 
 # ── Native module overlay ─────────────────────────────────────────────────────
-# Next.js standalone traces `serverExternalPackages` (better-sqlite3, sharp,
-# file-type) only for their .node binaries via outputFileTracingIncludes, NOT
-# their full JS source. So we overlay the entire node_modules from the deps
-# stage on top of the standalone's partial copy. Docker COPY preserves the
-# pnpm symlink tree (all symlinks point within node_modules, so they stay
-# valid). This is bigger than a hand-curated overlay but guaranteed correct —
-# every transitive dep (bindings, file-uri-to-path, detect-libc, @img/*, …)
-# is along for the ride.
+# The standalone output ships its own *partial* node_modules where Next.js's
+# trace materialized symlinked pnpm packages as real directories. Layering
+# deps's complete node_modules on top would conflict (BuildKit refuses to
+# replace a directory with a symlink), so we wipe the partial tree first and
+# then copy the full deps tree in. Docker COPY preserves pnpm's symlink tree
+# (all symlinks point within node_modules, so they stay valid) — every
+# transitive dep (bindings, file-uri-to-path, detect-libc, @img/*, …) is
+# along for the ride.
+RUN rm -rf node_modules
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules
 
 # Migration files + runner script — executed by the entrypoint before first start.
