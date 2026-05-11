@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { db } from '@/lib/db/client'
 import { auditLogs, users } from '@/lib/db/schema'
 import { desc, eq, gte, and, like } from 'drizzle-orm'

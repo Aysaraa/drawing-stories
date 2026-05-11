@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { getDailyCostTrend, getTopUsersByUsage } from '@/lib/admin/queries'
 
 export const metadata = { title: 'Usage & Cost' }

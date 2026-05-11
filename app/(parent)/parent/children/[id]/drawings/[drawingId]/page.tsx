@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { notFound } from 'next/navigation'
 import { db } from '@/lib/db/client'
 import { drawings, analyses, stories, animatedIllustrations } from '@/lib/db/schema'

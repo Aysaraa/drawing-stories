@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { db } from '@/lib/db/client'
 import { systemConfig } from '@/lib/db/schema'
 import { SystemConfigForm } from '@/components/admin/system-config-form'

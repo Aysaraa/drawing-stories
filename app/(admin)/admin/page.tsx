@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { getDashboardStats } from '@/lib/admin/queries'
 import { AlertTriangle, BarChart2, FileWarning, Sparkles, Users } from 'lucide-react'
 import Link from 'next/link'

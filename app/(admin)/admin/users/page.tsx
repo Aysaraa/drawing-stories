@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { getAdminUserList, getAdminUserDetail } from '@/lib/admin/queries'
 import { db } from '@/lib/db/client'
 import { users } from '@/lib/db/schema'

@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { getRecentViolations } from '@/lib/admin/queries'
 import { db } from '@/lib/db/client'
 import { systemConfig } from '@/lib/db/schema'

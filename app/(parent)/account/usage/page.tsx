@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { requireAuthOrRedirect } from '@/lib/auth/permissions'
 import { checkQuota, getDailyUsageHistory } from '@/lib/rate-limit/quota'
 import { db } from '@/lib/db/client'

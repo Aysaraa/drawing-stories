@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { db } from '@/lib/db/client'
 import { children, drawings } from '@/lib/db/schema'
 import { decrypt } from '@/lib/crypto/encryption'

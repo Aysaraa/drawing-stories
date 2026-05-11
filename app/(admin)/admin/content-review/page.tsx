@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { getFlaggedAnalyses } from '@/lib/admin/queries'
 import { localDrawingStorage } from '@/lib/storage/local'
 import { db } from '@/lib/db/client'
