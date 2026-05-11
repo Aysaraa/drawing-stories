@@ -18,7 +18,8 @@ RUN npm install -g node-gyp \
 # build stages, so we create physical copies of the two native packages here.
 RUN mkdir -p /native_mods \
  && cp -rL node_modules/better-sqlite3 /native_mods/better-sqlite3 \
- && cp -rL node_modules/sharp          /native_mods/sharp
+ && cp -rL node_modules/sharp          /native_mods/sharp \
+ && cp -rL node_modules/bindings       /native_mods/bindings
 
 # ─── Stage 2: builder ─────────────────────────────────────────────────────────
 FROM node:22-alpine AS builder
@@ -74,6 +75,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/public           ./public
 # Native modules (physical copies — no broken pnpm symlinks)
 COPY --from=deps --chown=nextjs:nodejs /native_mods/better-sqlite3 ./node_modules/better-sqlite3
 COPY --from=deps --chown=nextjs:nodejs /native_mods/sharp          ./node_modules/sharp
+COPY --from=deps --chown=nextjs:nodejs /native_mods/bindings       ./node_modules/bindings
 
 
 # Migration files + runner script — executed by the entrypoint before first start
