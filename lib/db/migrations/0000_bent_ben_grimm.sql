@@ -141,6 +141,7 @@ CREATE TABLE `users` (
 	`id` text PRIMARY KEY NOT NULL,
 	`email` text NOT NULL,
 	`email_verified_at` text,
+	`image` text,
 	`password_hash` text,
 	`role` text DEFAULT 'parent' NOT NULL,
 	`display_name` text,
