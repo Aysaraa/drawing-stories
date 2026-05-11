@@ -49,6 +49,12 @@ export const authConfigEdge: NextAuthConfig = {
     error: '/login',
   },
 
+  // Must be true in production: Auth.js v5 otherwise refuses to derive the
+  // request URL from the Host/X-Forwarded-Host header and throws
+  // `UntrustedHost`. The full server-side config (lib/auth/config.ts) sets
+  // this identically — it must match here for the edge proxy.
+  trustHost: true,
+
   // No providers here — only used for session verification in the proxy
   providers: [],
 
