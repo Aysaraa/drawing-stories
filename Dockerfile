@@ -1,33 +1,34 @@
 # ─── Stage 1: deps ────────────────────────────────────────────────────────────
 # Install all dependencies and compile native modules for node:22-alpine (musl).
+#
+# We force pnpm to use a HOISTED (flat, npm-style) node_modules instead of its
+# default symlink-tree. This is the single most reliable way to make native
+# modules + their transitive deps (better-sqlite3 → bindings → file-uri-to-path,
+# sharp → @img/sharp-* + detect-libc + semver) survive `COPY --from=` between
+# Docker stages. With hoisted layout, every package — direct or transitive —
+# lives at `node_modules/<name>/` and contains real files (no symlinks).
 FROM node:22-alpine AS deps
 RUN apk add --no-cache libc6-compat python3 make g++
 RUN corepack enable
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml ./
-# --ignore-scripts skips all lifecycle scripts (husky, build approvals, etc).
-# We then rebuild only the native modules that actually need it.
-RUN npm install -g node-gyp \
+
+# `--ignore-scripts` skips lifecycle scripts (husky, pnpm build-approval, etc.).
+# We then explicitly rebuild only the native modules that actually need it.
+RUN echo "node-linker=hoisted" > .npmrc \
+ && npm install -g node-gyp \
  && pnpm install --frozen-lockfile --ignore-scripts \
  && npm rebuild better-sqlite3 sharp \
- && cd /app/node_modules/argon2 && node-gyp rebuild && cd /app
-
-# pnpm stores real files in node_modules/.pnpm and uses directory symlinks
-# elsewhere. Docker COPY does not always dereference directory symlinks across
-# build stages, so we create physical copies of the two native packages here.
-RUN mkdir -p /native_mods \
- && cp -rL node_modules/better-sqlite3 /native_mods/better-sqlite3 \
- && cp -rL node_modules/sharp          /native_mods/sharp \
- && cp -rL node_modules/bindings       /native_mods/bindings
+ && cd node_modules/argon2 && node-gyp rebuild && cd /app
 
 # ─── Stage 2: builder ─────────────────────────────────────────────────────────
 FROM node:22-alpine AS builder
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Full node_modules from deps (includes .pnpm store + symlinks; works within stage)
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/.npmrc       ./.npmrc
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -67,19 +68,28 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs \
  && adduser  --system --uid 1001 nextjs
 
-# Next.js standalone output + static assets
+# Next.js standalone output + static assets + public files
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static     ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public           ./public
 
-# Native modules (physical copies — no broken pnpm symlinks)
-COPY --from=deps --chown=nextjs:nodejs /native_mods/better-sqlite3 ./node_modules/better-sqlite3
-COPY --from=deps --chown=nextjs:nodejs /native_mods/sharp          ./node_modules/sharp
-COPY --from=deps --chown=nextjs:nodejs /native_mods/bindings       ./node_modules/bindings
+# ── Native module overlay ─────────────────────────────────────────────────────
+# Next.js standalone traces `serverExternalPackages` only for their .node binaries
+# (via outputFileTracingIncludes), not the full JS source. So we overlay the
+# complete packages from the deps stage. With hoisted layout these are real
+# directories at top-level — no symlink resolution headaches.
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/better-sqlite3   ./node_modules/better-sqlite3
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/sharp            ./node_modules/sharp
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/argon2           ./node_modules/argon2
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/bindings         ./node_modules/bindings
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/file-uri-to-path ./node_modules/file-uri-to-path
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/detect-libc      ./node_modules/detect-libc
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/semver           ./node_modules/semver
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@img             ./node_modules/@img
 
-
-# Migration files + runner script — executed by the entrypoint before first start
-COPY --from=builder --chown=nextjs:nodejs /app/lib/db/migrations    ./lib/db/migrations
+# Migration files + runner script — executed by the entrypoint before first start.
+# migrate-prod.mjs uses only `better-sqlite3` at runtime (already overlaid above).
+COPY --from=builder --chown=nextjs:nodejs /app/lib/db/migrations       ./lib/db/migrations
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/migrate-prod.mjs ./scripts/migrate-prod.mjs
 
 # Entrypoint: runs DB migrations then starts the server
