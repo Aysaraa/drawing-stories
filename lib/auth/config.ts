@@ -26,16 +26,16 @@ export const authConfig: NextAuthConfig = {
     updateAge: 24 * 60 * 60,
   },
 
-  cookies: {
-    sessionToken: {
-      options: {
-        httpOnly: true,
-        sameSite: 'lax',
-        path: '/',
-        secure: env.APP_ENV === 'production',
-      },
-    },
-  },
+  // Cookie config intentionally omitted — Auth.js v5 picks the correct
+  // defaults from the request URL: on HTTPS it sets `__Secure-authjs.session-token`
+  // with `Secure: true`, on HTTP it sets `authjs.session-token` without.
+  //
+  // We previously overrode `secure: env.APP_ENV === 'production'` here, which
+  // caused a subtle production bug: if `APP_ENV` wasn't passed to the runtime
+  // container (e.g. Coolify only sets `NODE_ENV`), Auth.js would emit a
+  // `__Secure-`-prefixed cookie WITHOUT the Secure flag — which browsers
+  // silently reject (per the `__Secure-` cookie-prefix spec), leaving the
+  // user trapped in a login → /parent → /login redirect loop.
 
   pages: {
     signIn: '/login',
