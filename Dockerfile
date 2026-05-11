@@ -10,7 +10,7 @@ COPY package.json pnpm-lock.yaml ./
 # We then rebuild only the native modules that actually need it.
 RUN pnpm install --frozen-lockfile --ignore-scripts \
  && npm rebuild better-sqlite3 sharp \
- && cd /app/node_modules/argon2 && node-gyp rebuild && cd /app
+ && cd /app/node_modules/argon2 && /app/node_modules/.bin/node-gyp rebuild && cd /app
 
 # pnpm stores real files in node_modules/.pnpm and uses directory symlinks
 # elsewhere. Docker COPY does not always dereference directory symlinks across
