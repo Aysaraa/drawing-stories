@@ -1,0 +1,89 @@
+# ─── Stage 1: deps ────────────────────────────────────────────────────────────
+# Install all dependencies and compile native modules for node:20-alpine (musl).
+FROM node:20-alpine AS deps
+RUN apk add --no-cache libc6-compat python3 make g++
+RUN corepack enable
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml ./
+# pnpm install compiles native bindings (better-sqlite3, sharp) for this Node+musl
+RUN pnpm install --frozen-lockfile
+
+# pnpm stores real files in node_modules/.pnpm and uses directory symlinks
+# elsewhere. Docker COPY does not always dereference directory symlinks across
+# build stages, so we create physical copies of the two native packages here.
+RUN mkdir -p /native_mods \
+ && cp -rL node_modules/better-sqlite3 /native_mods/better-sqlite3 \
+ && cp -rL node_modules/sharp          /native_mods/sharp
+
+# ─── Stage 2: builder ─────────────────────────────────────────────────────────
+FROM node:20-alpine AS builder
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+
+# Full node_modules from deps (includes .pnpm store + symlinks; works within stage)
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production
+
+# ── Dummy build-time env values ───────────────────────────────────────────────
+# lib/env.ts validates all env vars at module-init time during `next build`.
+# These dummy values satisfy validation — real secrets are injected by Coolify
+# at container start and are NEVER baked into the image.
+ENV DATABASE_URL=file:/tmp/build.db \
+    NEXTAUTH_URL=https://placeholder.example.com \
+    NEXTAUTH_SECRET=build-time-placeholder-secret-at-least-32-chars!! \
+    GEMINI_API_KEY=build-time-placeholder-key-123 \
+    GOOGLE_CLIENT_ID=build-placeholder-client-id \
+    GOOGLE_CLIENT_SECRET=build-placeholder-client-secret \
+    RESEND_API_KEY=re_build_placeholder_000 \
+    RESEND_FROM_EMAIL=build@placeholder.example.com \
+    ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
+    APP_ENV=production \
+    APP_URL=https://placeholder.example.com \
+    TRUSTED_PROXY_COUNT=1
+
+RUN node_modules/.bin/next build
+
+# ─── Stage 3: runner ──────────────────────────────────────────────────────────
+FROM node:20-alpine AS runner
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN addgroup --system --gid 1001 nodejs \
+ && adduser  --system --uid 1001 nextjs
+
+# Next.js standalone output + static assets
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static     ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public           ./public
+
+# Native modules (physical copies — no broken pnpm symlinks)
+COPY --from=deps --chown=nextjs:nodejs /native_mods/better-sqlite3 ./node_modules/better-sqlite3
+COPY --from=deps --chown=nextjs:nodejs /native_mods/sharp          ./node_modules/sharp
+
+# Migration files + runner script — executed by the entrypoint before first start
+COPY --from=builder --chown=nextjs:nodejs /app/lib/db/migrations    ./lib/db/migrations
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/migrate-prod.mjs ./scripts/migrate-prod.mjs
+
+# Entrypoint: runs DB migrations then starts the server
+COPY --chown=nextjs:nodejs docker-entrypoint.sh ./docker-entrypoint.sh
+RUN chmod +x docker-entrypoint.sh
+
+# Persistent volumes — mount these in Coolify so data survives container restarts:
+#   /app/data    → SQLite database file
+#   /app/storage → uploaded drawings and AI-generated images
+RUN mkdir -p /app/data /app/storage \
+ && chown nextjs:nodejs /app/data /app/storage
+
+USER nextjs
+EXPOSE 3000
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+
+ENTRYPOINT ["./docker-entrypoint.sh"]

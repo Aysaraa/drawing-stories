@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env*
+node_modules
+.next
+data
+storage
+*.md
+.husky
+tests
+ai-test

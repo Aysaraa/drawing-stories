@@ -30,8 +30,19 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files — never commit secrets
+.env
+.env.local
+.env.*.local
+
+# SQLite database
+/data/
+
+# File storage — drawings and thumbnails
+/storage/
+
+# Encrypted backups
+/backups/
 
 # vercel
 .vercel
