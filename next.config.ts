@@ -65,6 +65,12 @@ const nextConfig: NextConfig = {
   // Standalone output bundles only the required files — ideal for Docker.
   output: 'standalone',
 
+  // Limit build workers to prevent OOM on servers with limited RAM.
+  // 2 workers × ~800 MB ≈ 1.6 GB instead of 7 workers × ~800 MB ≈ 5.6 GB.
+  experimental: {
+    cpus: 2,
+  },
+
   // Pin the workspace root to this project directory to avoid Turbopack
   // picking up a parent directory's lockfile
   turbopack: {

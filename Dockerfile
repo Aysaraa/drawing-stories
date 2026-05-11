@@ -27,6 +27,10 @@ COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+# Limit Node.js heap to 1.5 GB per process — prevents OOM during next build
+# on servers with ≤16 GB RAM. Combined with cpus:2 in next.config.ts this
+# keeps peak build memory under ~6 GB total.
+ENV NODE_OPTIONS=--max-old-space-size=1536
 
 # ── Dummy build-time env values ───────────────────────────────────────────────
 # lib/env.ts validates all env vars at module-init time during `next build`.
