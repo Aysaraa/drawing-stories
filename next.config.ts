@@ -65,10 +65,22 @@ const nextConfig: NextConfig = {
   // Standalone output bundles only the required files — ideal for Docker.
   output: 'standalone',
 
-  // Limit build workers to prevent OOM on servers with limited RAM.
-  // 2 workers × ~800 MB ≈ 1.6 GB instead of 7 workers × ~800 MB ≈ 5.6 GB.
+  // Single build worker keeps peak memory low for 16 GB RAM VPS deploys.
+  // Each Next.js worker can use ~800 MB during page-data collection, which
+  // combined with the rest of the Docker build stack exceeds host RAM on
+  // small servers. One worker takes longer but won't OOM.
   experimental: {
-    cpus: 2,
+    cpus: 1,
+  },
+
+  // Skip TypeScript and ESLint during `next build`. They are run separately
+  // in CI / pre-commit hooks. Running them again inside `next build` consumes
+  // significant memory and time on a constrained Docker host.
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  eslint: {
+    ignoreDuringBuilds: true,
   },
 
   // Pin the workspace root to this project directory to avoid Turbopack
