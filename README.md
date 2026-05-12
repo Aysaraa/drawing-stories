@@ -2,11 +2,28 @@
 
 **CENG 306 — Software Engineering Project**
 
+Repository: [github.com/Aysaraa/drawing-stories](https://github.com/Aysaraa/drawing-stories)
+
 
 ---
 
 ## Drawing Stories (implementation)
 
+Drawing Stories is a web application for families. A parent account manages child profiles and uploaded drawings. The server runs on **Node.js** with **Next.js** (App Router). Text and image generation call **Google Gemini** using a server-only API key (`GEMINI_API_KEY`).
+
+### Main features
+
+1. **Drawing analysis** — Produces a structured, parent-facing report from an uploaded image. The wording is observational only; it is not a clinical or diagnostic tool.
+2. **Story generation** — Builds a short story tied to the drawing (and related options where implemented). Output is stored for playback in the parent/child flows.
+3. **Illustration / animation** — Generates visual assets from the drawing where that workflow is enabled in the product.
+
+### Credits and administration
+
+Usage of the Gemini-backed actions is tracked through **separate credit balances** (for example: analysis, story, illustration). A normal parent account must have sufficient credits before each paid action succeeds.
+
+**Administrator** users do not consume these credits: they can run analysis, story, and illustration flows without deduction. For other accounts, an administrator assigns credits from the **Admin** area (per-user credit management). Grant history is recorded in the database.
+
+---
 
 ## Project documentation (`@project-docs`)
 
@@ -26,150 +43,134 @@ Course and supplementary files live under **`@project-docs`** → repository pat
 
 ## Prerequisites
 
-- Node.js 20 LTS (`cat .nvmrc`)
-- pnpm 9+
+- Node.js 20 (see `.nvmrc`)
+- pnpm 9 or newer
 
 ## Setup
 
-### 1. Install dependencies
+**1. Install dependencies**
 
 ```bash
 pnpm install
 ```
 
-### 2. Configure environment variables
+**2. Environment file**
 
 ```bash
 cp .env.example .env.local
 ```
 
-Edit `.env.local` and fill in all required values. See the table below.
+Complete every variable marked as required in `.env.example`. The application validates environment variables at startup (`lib/env.ts`).
 
-### 3. Generate and apply database migrations
-
-```bash
-pnpm db:generate   # generates SQL migration files from schema.ts
-pnpm db:migrate    # applies migrations, creates data/app.db
-```
-
-### 4. Seed initial admin user
+**3. Database**
 
 ```bash
-SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD=YourStrongPass1! pnpm db:seed
+pnpm db:generate   # optional: generate migrations after schema changes
+pnpm db:migrate    # apply migrations; creates SQLite file under DATABASE_URL
 ```
 
-> **Warning:** If you omit the env vars, dev-default credentials are used. Never run with defaults in production.
+**4. Initial administrator (development)**
 
-### 5. Start development server
+```bash
+SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='YourStrongPassword1!' pnpm db:seed
+```
+
+If `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` are omitted, the seed script uses built-in development defaults. Do not rely on those defaults in any shared or production environment.
+
+**5. Run locally**
 
 ```bash
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Application: `http://localhost:3000` (or the host/port shown in the terminal).
 
 ---
 
-## Environment Variables
+## Environment variables
 
-| Variable | Required | Description |
-|---|---|---|
-| `DATABASE_URL` | Yes | SQLite path, e.g. `file:./data/app.db` |
-| `NEXTAUTH_URL` | Yes | Full URL of the app, e.g. `http://localhost:3000` |
-| `NEXTAUTH_SECRET` | Yes | Random 32+ char string. Generate: `openssl rand -base64 32` |
-| `ANTHROPIC_API_KEY` | Yes | Anthropic API key starting with `sk-ant-`. **Never expose to client.** |
-| `GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID |
+Required and optional variables are defined in `.env.example`. The table below matches the current application checks.
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `DATABASE_URL` | Yes | SQLite database URI, e.g. `file:./data/app.db` |
+| `NEXTAUTH_URL` | Yes | Public base URL of the site (must match how users open it) |
+| `NEXTAUTH_SECRET` | Yes | Secret for session signing; at least 32 characters |
+| `GEMINI_API_KEY` | Yes | Google Gemini API key (server only; never `NEXT_PUBLIC_`) |
+| `GOOGLE_CLIENT_ID` | Yes | Google OAuth client identifier |
 | `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth client secret |
-| `RESEND_API_KEY` | Yes | Resend API key starting with `re_` |
-| `RESEND_FROM_EMAIL` | Yes | Verified sender email for Resend |
-| `ENCRYPTION_KEY` | Yes | 64 hex chars (32 bytes). Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `APP_ENV` | Yes | `development` \| `test` \| `production` |
-| `APP_URL` | Yes | Same as `NEXTAUTH_URL` |
-| `BACKUP_KEY` | No | Encryption key for database backups |
-| `SENTRY_DSN` | No | Sentry DSN for error tracking |
-| `TRUSTED_PROXY_COUNT` | No | Number of trusted reverse proxies (default: `1`) |
+| `RESEND_API_KEY` | Yes | Resend API key (`re_…`) |
+| `RESEND_FROM_EMAIL` | Yes | From address verified in Resend |
+| `ENCRYPTION_KEY` | Yes | 64 hexadecimal characters (32-byte AES key) |
+| `APP_ENV` | Yes | `development`, `test`, or `production` |
+| `APP_URL` | Yes | Canonical site URL (typically the same value as `NEXTAUTH_URL`) |
+| `TRUSTED_PROXY_COUNT` | No | Forwarded-client parsing; default `1` behind one reverse proxy |
+| `BACKUP_KEY` | No | Optional key for encrypted backups |
+| `SENTRY_DSN` | No | Optional error reporting endpoint |
 
-### Google OAuth setup
+### Google sign-in (OAuth)
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
-2. Create an OAuth 2.0 Client ID (Web application)
-3. Add `http://localhost:3000/api/auth/callback/google` to Authorized redirect URIs
-4. Copy Client ID and Client Secret to `.env.local`
+1. Open [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → APIs & Services → Credentials.  
+2. Create an OAuth 2.0 Client ID (Web application).  
+3. Add the redirect URI: `https://<your-host>/api/auth/callback/google` (and the `http://localhost:3000/...` variant for local testing).  
+4. Copy the Client ID and Client Secret into `.env.local`.
 
 ---
 
-## Common Commands
+## Commands
 
 ```bash
-# Development
-pnpm dev              # start dev server
-pnpm build            # production build
-pnpm start            # start production server
+pnpm dev          # development server
+pnpm build        # production build
+pnpm start        # run production build (see package.json for exact entry)
 
-# Code quality
-pnpm lint             # ESLint
-pnpm typecheck        # TypeScript (no emit)
-pnpm format           # Prettier (write)
+pnpm lint
+pnpm typecheck
+pnpm format
 
-# Database
-pnpm db:generate      # generate migration from schema changes
-pnpm db:migrate       # apply pending migrations
-pnpm db:studio        # open Drizzle Studio (visual DB browser)
-pnpm db:seed          # seed initial admin + system config
+pnpm db:generate
+pnpm db:migrate
+pnpm db:studio
+pnpm db:seed
 
-# Testing
-pnpm test             # Vitest unit tests
-pnpm test:e2e         # Playwright end-to-end tests
+pnpm test
+pnpm test:e2e
 ```
 
 ---
 
-## Project Structure
+## Repository layout (summary)
 
-```
-app/
-  (marketing)/        Landing, pricing, about
-  (auth)/             Login, register, forgot/reset password, verify email
-  (parent)/           Parent dashboard, children, reports
-  (child)/            Child UI: upload, story playback
-  (admin)/            Admin panel
-  api/                API routes
-lib/
-  db/                 Drizzle schema + client + migrations
-  auth/               Auth.js config + permission helpers
-  ai/                 Anthropic client + versioned prompts
-  rate-limit/         IP limiter + DB-backed quota
-  crypto/             AES-256-GCM encryption + argon2id hashing
-  storage/            File storage abstraction (local -> S3/R2 swap-in)
-  validation/         Shared Zod schemas
-  email/              Resend templates
-  content-safety/     Image moderation, prompt-injection defense
-  env.ts              Zod-validated env -- ALL env access goes here
-  logger.ts           Pino structured logger with PII redaction
-scripts/
-  seed.ts             Create initial admin + system config
-  backup.ts           Encrypted DB backup (Phase 8)
-  purge-deleted.ts    Hard-delete cron (Phase 8)
-```
+| Area | Contents |
+|------|----------|
+| `app/(marketing)` | Public marketing pages |
+| `app/(auth)` | Registration, login, password reset, e-mail verification |
+| `app/(parent)` | Parent dashboard, children, drawing detail and reports |
+| `app/(child)` | Child-facing flows (e.g. drawing, story) |
+| `app/(admin)` | Administration UI |
+| `app/api` | HTTP route handlers (auth, uploads, analysis, story, admin, etc.) |
+| `lib/db` | Drizzle schema, client, migrations |
+| `lib/auth` | Auth.js configuration and access helpers |
+| `lib/ai` | Gemini client, prompts, analysis/story/illustration logic |
+| `lib/crypto` | Password hashing and field-level encryption helpers |
+| `lib/storage` | Local file storage; `interface.ts` defines the contract for other backends |
+| `lib/validation` | Shared Zod schemas |
+| `lib/email` | Outbound mail helpers (Resend) |
+| `lib/env.ts` | Central environment parsing |
+| `scripts/` | `seed.ts`, `backup.ts`, `purge-deleted.ts` |
 
 ---
 
-## Security Notes
+## Security (short)
 
-- All children's sensitive fields are AES-256-GCM encrypted at the application layer.
-- EXIF metadata (including GPS) is stripped from all uploaded images.
-- AI outputs use observational language only -- no clinical, diagnostic, or medical terms.
-- Rate limiting is multi-layered: IP-based (in-memory) + per-user quota (DB) + global cost cap.
-- All admin actions are written to an immutable audit log.
+- Sensitive child fields are encrypted before persistence (application-level AES-GCM).  
+- Uploaded images are processed without retaining location metadata from EXIF where stripping is applied in the pipeline.  
+- Analysis text is written for parental context only; it must not be read as medical advice.  
+- Administrative actions are logged for audit.  
+- Rate limits and usage caps exist at several layers; see code and configuration for current behaviour.
 
 ---
 
-## Swapping Local Storage to S3/R2
+## Optional: object storage
 
-The storage layer is behind an interface (`lib/storage/interface.ts`). To switch to S3 or Cloudflare R2:
-
-1. Implement `DrawingStorage` in `lib/storage/s3.ts` (or `r2.ts`).
-2. Update `lib/storage/index.ts` to export the new implementation.
-3. Add the required env vars (`S3_BUCKET`, `AWS_ACCESS_KEY_ID`, etc.).
-
-No other code needs to change.
+File persistence today uses the local implementation under `lib/storage/`. Replacing it with S3-compatible storage means implementing the `DrawingStorage` interface and wiring the new implementation plus its credentials into the application bootstrap (exact steps depend on the provider you choose).
