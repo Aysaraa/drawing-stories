@@ -2,7 +2,22 @@
 
 **CENG 306 — Software Engineering Project**
 
-Repository: [github.com/Aysaraa/drawing-stories](https://github.com/Aysaraa/drawing-stories)
+
+## Project documentation (`@project-docs`)
+
+Course and supplementary files live under **`@project-docs`** → repository path [`project-docs/`](./project-docs/).
+
+| Path | Description |
+|------|-------------|
+| [@project-docs/1001_application_form.doc](./project-docs/1001_application_form.doc) | Application form |
+| [@project-docs/1001_basvuru_formu_ek1_kaynaklar_31.07.2018.doc](./project-docs/1001_basvuru_formu_ek1_kaynaklar_31.07.2018.doc) | Application annex — resources |
+| [@project-docs/CENG_306_SUNUM.pdf](./project-docs/CENG_306_SUNUM.pdf) | Course presentation (PDF) |
+| [@project-docs/CENG_306_SUNUM.pptx](./project-docs/CENG_306_SUNUM.pptx) | Course presentation (PowerPoint) |
+| [@project-docs/Supplementary_Project_Description.pdf](./project-docs/Supplementary_Project_Description.pdf) | Supplementary project description |
+
+**Folder on GitHub:** [@project-docs → `main/project-docs`](https://github.com/Aysaraa/drawing-stories/tree/main/project-docs)
+
+---
 
 
 ---
@@ -25,21 +40,7 @@ Usage of the Gemini-backed actions is tracked through **separate credit balances
 
 ---
 
-## Project documentation (`@project-docs`)
 
-Course and supplementary files live under **`@project-docs`** → repository path [`project-docs/`](./project-docs/).
-
-| Path | Description |
-|------|-------------|
-| [@project-docs/1001_application_form.doc](./project-docs/1001_application_form.doc) | Application form |
-| [@project-docs/1001_basvuru_formu_ek1_kaynaklar_31.07.2018.doc](./project-docs/1001_basvuru_formu_ek1_kaynaklar_31.07.2018.doc) | Application annex — resources |
-| [@project-docs/CENG_306_SUNUM.pdf](./project-docs/CENG_306_SUNUM.pdf) | Course presentation (PDF) |
-| [@project-docs/CENG_306_SUNUM.pptx](./project-docs/CENG_306_SUNUM.pptx) | Course presentation (PowerPoint) |
-| [@project-docs/Supplementary_Project_Description.pdf](./project-docs/Supplementary_Project_Description.pdf) | Supplementary project description |
-
-**Folder on GitHub:** [@project-docs → `main/project-docs`](https://github.com/Aysaraa/drawing-stories/tree/main/project-docs)
-
----
 
 ## Prerequisites
 
@@ -87,90 +88,3 @@ Application: `http://localhost:3000` (or the host/port shown in the terminal).
 
 ---
 
-## Environment variables
-
-Required and optional variables are defined in `.env.example`. The table below matches the current application checks.
-
-| Variable | Required | Purpose |
-|----------|----------|---------|
-| `DATABASE_URL` | Yes | SQLite database URI, e.g. `file:./data/app.db` |
-| `NEXTAUTH_URL` | Yes | Public base URL of the site (must match how users open it) |
-| `NEXTAUTH_SECRET` | Yes | Secret for session signing; at least 32 characters |
-| `GEMINI_API_KEY` | Yes | Google Gemini API key (server only; never `NEXT_PUBLIC_`) |
-| `GOOGLE_CLIENT_ID` | Yes | Google OAuth client identifier |
-| `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth client secret |
-| `RESEND_API_KEY` | Yes | Resend API key (`re_…`) |
-| `RESEND_FROM_EMAIL` | Yes | From address verified in Resend |
-| `ENCRYPTION_KEY` | Yes | 64 hexadecimal characters (32-byte AES key) |
-| `APP_ENV` | Yes | `development`, `test`, or `production` |
-| `APP_URL` | Yes | Canonical site URL (typically the same value as `NEXTAUTH_URL`) |
-| `TRUSTED_PROXY_COUNT` | No | Forwarded-client parsing; default `1` behind one reverse proxy |
-| `BACKUP_KEY` | No | Optional key for encrypted backups |
-| `SENTRY_DSN` | No | Optional error reporting endpoint |
-
-### Google sign-in (OAuth)
-
-1. Open [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → APIs & Services → Credentials.  
-2. Create an OAuth 2.0 Client ID (Web application).  
-3. Add the redirect URI: `https://<your-host>/api/auth/callback/google` (and the `http://localhost:3000/...` variant for local testing).  
-4. Copy the Client ID and Client Secret into `.env.local`.
-
----
-
-## Commands
-
-```bash
-pnpm dev          # development server
-pnpm build        # production build
-pnpm start        # run production build (see package.json for exact entry)
-
-pnpm lint
-pnpm typecheck
-pnpm format
-
-pnpm db:generate
-pnpm db:migrate
-pnpm db:studio
-pnpm db:seed
-
-pnpm test
-pnpm test:e2e
-```
-
----
-
-## Repository layout (summary)
-
-| Area | Contents |
-|------|----------|
-| `app/(marketing)` | Public marketing pages |
-| `app/(auth)` | Registration, login, password reset, e-mail verification |
-| `app/(parent)` | Parent dashboard, children, drawing detail and reports |
-| `app/(child)` | Child-facing flows (e.g. drawing, story) |
-| `app/(admin)` | Administration UI |
-| `app/api` | HTTP route handlers (auth, uploads, analysis, story, admin, etc.) |
-| `lib/db` | Drizzle schema, client, migrations |
-| `lib/auth` | Auth.js configuration and access helpers |
-| `lib/ai` | Gemini client, prompts, analysis/story/illustration logic |
-| `lib/crypto` | Password hashing and field-level encryption helpers |
-| `lib/storage` | Local file storage; `interface.ts` defines the contract for other backends |
-| `lib/validation` | Shared Zod schemas |
-| `lib/email` | Outbound mail helpers (Resend) |
-| `lib/env.ts` | Central environment parsing |
-| `scripts/` | `seed.ts`, `backup.ts`, `purge-deleted.ts` |
-
----
-
-## Security (short)
-
-- Sensitive child fields are encrypted before persistence (application-level AES-GCM).  
-- Uploaded images are processed without retaining location metadata from EXIF where stripping is applied in the pipeline.  
-- Analysis text is written for parental context only; it must not be read as medical advice.  
-- Administrative actions are logged for audit.  
-- Rate limits and usage caps exist at several layers; see code and configuration for current behaviour.
-
----
-
-## Optional: object storage
-
-File persistence today uses the local implementation under `lib/storage/`. Replacing it with S3-compatible storage means implementing the `DrawingStorage` interface and wiring the new implementation plus its credentials into the application bootstrap (exact steps depend on the provider you choose).
