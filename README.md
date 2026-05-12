@@ -2,13 +2,11 @@
 
 **CENG 306 — Software Engineering Project**
 
-**Repository:** [github.com/Aysaraa/drawing-stories](https://github.com/Aysaraa/drawing-stories)
 
 ---
 
 ## Drawing Stories (implementation)
 
-A web platform where children (ages 3–10) upload their drawings. The system uses AI to produce non-clinical, observational insights for parents and a personalized story for the child.
 
 ## Project documentation (`@project-docs`)
 
