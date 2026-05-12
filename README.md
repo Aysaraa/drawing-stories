@@ -1,6 +1,30 @@
-# Children's Drawing Analysis Platform
+# An AI-Based Framework for Interpreting Children’s Drawings and Supporting Behavioral and Creative Insights
+
+**CENG 306 — Software Engineering Project**
+
+**Repository:** [github.com/Aysaraa/drawing-stories](https://github.com/Aysaraa/drawing-stories)
+
+---
+
+## Drawing Stories (implementation)
 
 A web platform where children (ages 3–10) upload their drawings. The system uses AI to produce non-clinical, observational insights for parents and a personalized story for the child.
+
+## Project documentation (`@project-docs`)
+
+Course and supplementary files live under **`@project-docs`** → repository path [`project-docs/`](./project-docs/).
+
+| Path | Description |
+|------|-------------|
+| [@project-docs/1001_application_form.doc](./project-docs/1001_application_form.doc) | Application form |
+| [@project-docs/1001_basvuru_formu_ek1_kaynaklar_31.07.2018.doc](./project-docs/1001_basvuru_formu_ek1_kaynaklar_31.07.2018.doc) | Application annex — resources |
+| [@project-docs/CENG_306_SUNUM.pdf](./project-docs/CENG_306_SUNUM.pdf) | Course presentation (PDF) |
+| [@project-docs/CENG_306_SUNUM.pptx](./project-docs/CENG_306_SUNUM.pptx) | Course presentation (PowerPoint) |
+| [@project-docs/Supplementary_Project_Description.pdf](./project-docs/Supplementary_Project_Description.pdf) | Supplementary project description |
+
+**Folder on GitHub:** [@project-docs → `main/project-docs`](https://github.com/Aysaraa/drawing-stories/tree/main/project-docs)
+
+---
 
 ## Prerequisites
 
